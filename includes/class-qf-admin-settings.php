@@ -562,7 +562,23 @@ class QF_Admin_Settings {
 	 * Go Pro tab with feature list and changelog.
 	 */
 	public function render_go_pro_tab(): void {
+		$founders_checkout = 'https://store.queryforgeplugin.com/checkout/buy/9fc349c3-0d2e-4d13-97a8-05abc1a9f205';
 		?>
+		<div class="qf-founders-edition-callout" style="margin: 0 0 24px 0; padding: 18px 20px 18px 22px; background: #fdf8e1; border-left: 4px solid #f5a623; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.06);">
+			<h3 style="margin: 0 0 12px 0; font-size: 1.25em; padding: 0; border: none;">
+				<?php echo esc_html__( 'Founders Edition — Limited to 50 Units', 'query-forge' ); ?>
+			</h3>
+			<p style="margin: 0 0 12px 0; font-size: 14px; line-height: 1.55; max-width: 52rem;">
+				<?php echo esc_html__( 'Query Forge Pro, yours for life. No annual renewals, no upgrade costs, ever. We are releasing exactly 50 Founders Edition licenses and that is it. One payment of $49.99 unlocks every Pro feature on one site, permanently. When they are gone, they are gone.', 'query-forge' ); ?>
+			</p>
+			<p style="margin: 0 0 14px 0; font-size: 14px; font-weight: 600;">
+				<?php echo esc_html__( '$49.99 one time payment. No annual renewal. Ever.', 'query-forge' ); ?>
+			</p>
+			<p style="margin: 0;">
+				<a href="<?php echo esc_url( $founders_checkout ); ?>" class="button button-primary button-large" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Get the Founders Edition', 'query-forge' ); ?></a>
+			</p>
+		</div>
+		<hr style="margin: 0 0 28px 0; border: none; border-top: 1px solid #c3c4c7;" />
 		<h2><?php esc_html_e( 'Unlock Query Forge Pro', 'query-forge' ); ?></h2>
 		<p><?php esc_html_e( 'Everything in the free version, plus the tools to build dynamic, data-driven content without writing code.', 'query-forge' ); ?></p>
 		<ul class="qf-go-pro-features">

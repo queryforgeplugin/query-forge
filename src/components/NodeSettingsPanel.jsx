@@ -1,7 +1,9 @@
 // React is provided by WordPress via wp-element (available globally)
-const { useState, useEffect, useRef, useCallback } = React;
+const { useState, useEffect, useLayoutEffect, useRef, useCallback } = React;
 import { __, sprintf } from '@wordpress/i18n';
 import UpsellModal from './UpsellModal';
+import QfProFeatureModal from './QfProFeatureModal';
+import { createPortal } from 'react-dom';
 import {
   normalizeFilterNodeData,
   getFilterCondition,
@@ -69,6 +71,26 @@ const NodeSettingsPanel = ({ node, onUpdate, onClose, sourceNodes = [], currentL
   const [taxTermSuggestions, setTaxTermSuggestions] = useState([]);
   const [taxTermEmpty, setTaxTermEmpty] = useState(false);
   const [taxFocusedRow, setTaxFocusedRow] = useState(-1);
+
+  const PRICING_HREF = 'https://queryforgeplugin.com/#pricing';
+  const [sourceTypeMenuOpen, setSourceTypeMenuOpen] = useState(false);
+  const sourceTypeTriggerRef = useRef(null);
+  const sourceTypeMenuRef = useRef(null);
+  const [sourceTypeMenuRect, setSourceTypeMenuRect] = useState(null);
+
+  const [sortFieldMenuOpen, setSortFieldMenuOpen] = useState(false);
+  const sortFieldTriggerRef = useRef(null);
+  const sortFieldMenuRef = useRef(null);
+  const [sortFieldMenuRect, setSortFieldMenuRect] = useState(null);
+
+  const [cacheDurationMenuOpen, setCacheDurationMenuOpen] = useState(false);
+  const cacheDurationTriggerRef = useRef(null);
+  const cacheDurationMenuRef = useRef(null);
+  const [cacheDurationMenuRect, setCacheDurationMenuRect] = useState(null);
+
+  const [proFeatureModal, setProFeatureModal] = useState(null);
+
+  const dismissProFeatureModal = useCallback(() => setProFeatureModal(null), []);
 
   const clearTaxTermSearch = useCallback(() => {
     setTaxTermSuggestions([]);
@@ -154,6 +176,213 @@ const NodeSettingsPanel = ({ node, onUpdate, onClose, sourceNodes = [], currentL
     document.addEventListener('mousedown', handle);
     return () => document.removeEventListener('mousedown', handle);
   }, [taxFocusedRow, taxTermLoading, taxTermSuggestions.length, taxTermEmpty]);
+
+  useEffect(() => {
+    setSourceTypeMenuOpen(false);
+    setSortFieldMenuOpen(false);
+    setCacheDurationMenuOpen(false);
+  }, [node?.id, node?.type]);
+
+  useLayoutEffect(() => {
+    if (!sourceTypeMenuOpen || node?.type !== 'source') {
+      setSourceTypeMenuRect(null);
+      return undefined;
+    }
+    const measure = () => {
+      const el = sourceTypeTriggerRef.current;
+      if (!el) {
+        setSourceTypeMenuRect(null);
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      setSourceTypeMenuRect({
+        top: r.bottom + 4,
+        left: r.left,
+        width: Math.max(r.width, 280),
+      });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+    };
+  }, [sourceTypeMenuOpen, node?.type, node?.id]);
+
+  useEffect(() => {
+    if (!sourceTypeMenuOpen) {
+      return undefined;
+    }
+    let removeOutsideListener = null;
+    const timer = window.setTimeout(() => {
+      const handler = (e) => {
+        const trigger = sourceTypeTriggerRef.current;
+        const menu = sourceTypeMenuRef.current;
+        if (trigger?.contains(e.target)) return;
+        if (menu?.contains(e.target)) return;
+        setSourceTypeMenuOpen(false);
+      };
+      document.addEventListener('mousedown', handler);
+      removeOutsideListener = () => document.removeEventListener('mousedown', handler);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      if (removeOutsideListener) {
+        removeOutsideListener();
+      }
+    };
+  }, [sourceTypeMenuOpen]);
+
+  useEffect(() => {
+    if (!sourceTypeMenuOpen) {
+      return undefined;
+    }
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setSourceTypeMenuOpen(false);
+        sourceTypeTriggerRef.current?.focus?.();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [sourceTypeMenuOpen]);
+
+  useLayoutEffect(() => {
+    if (!sortFieldMenuOpen || node?.type !== 'sort') {
+      setSortFieldMenuRect(null);
+      return undefined;
+    }
+    const measure = () => {
+      const el = sortFieldTriggerRef.current;
+      if (!el) {
+        setSortFieldMenuRect(null);
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      setSortFieldMenuRect({
+        top: r.bottom + 4,
+        left: r.left,
+        width: Math.max(r.width, 280),
+      });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+    };
+  }, [sortFieldMenuOpen, node?.type, node?.id]);
+
+  useEffect(() => {
+    if (!sortFieldMenuOpen) {
+      return undefined;
+    }
+    let removeOutsideListener = null;
+    const timer = window.setTimeout(() => {
+      const handler = (e) => {
+        const trigger = sortFieldTriggerRef.current;
+        const menu = sortFieldMenuRef.current;
+        if (trigger?.contains(e.target)) return;
+        if (menu?.contains(e.target)) return;
+        setSortFieldMenuOpen(false);
+      };
+      document.addEventListener('mousedown', handler);
+      removeOutsideListener = () => document.removeEventListener('mousedown', handler);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      if (removeOutsideListener) {
+        removeOutsideListener();
+      }
+    };
+  }, [sortFieldMenuOpen]);
+
+  useEffect(() => {
+    if (!sortFieldMenuOpen) {
+      return undefined;
+    }
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setSortFieldMenuOpen(false);
+        sortFieldTriggerRef.current?.focus?.();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [sortFieldMenuOpen]);
+
+  useLayoutEffect(() => {
+    if (!cacheDurationMenuOpen || node?.type !== 'target') {
+      setCacheDurationMenuRect(null);
+      return undefined;
+    }
+    const measure = () => {
+      const el = cacheDurationTriggerRef.current;
+      if (!el) {
+        setCacheDurationMenuRect(null);
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      setCacheDurationMenuRect({
+        top: r.bottom + 4,
+        left: r.left,
+        width: Math.max(r.width, 280),
+      });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+    };
+  }, [cacheDurationMenuOpen, node?.type, node?.id]);
+
+  useEffect(() => {
+    if (!cacheDurationMenuOpen) {
+      return undefined;
+    }
+    let removeOutsideListener = null;
+    const timer = window.setTimeout(() => {
+      const handler = (e) => {
+        const trigger = cacheDurationTriggerRef.current;
+        const menu = cacheDurationMenuRef.current;
+        if (trigger?.contains(e.target)) return;
+        if (menu?.contains(e.target)) return;
+        setCacheDurationMenuOpen(false);
+      };
+      document.addEventListener('mousedown', handler);
+      removeOutsideListener = () => document.removeEventListener('mousedown', handler);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      if (removeOutsideListener) {
+        removeOutsideListener();
+      }
+    };
+  }, [cacheDurationMenuOpen]);
+
+  useEffect(() => {
+    if (!cacheDurationMenuOpen) {
+      return undefined;
+    }
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setCacheDurationMenuOpen(false);
+        cacheDurationTriggerRef.current?.focus?.();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [cacheDurationMenuOpen]);
 
   useEffect(() => {
     return () => {
@@ -376,48 +605,200 @@ const NodeSettingsPanel = ({ node, onUpdate, onClose, sourceNodes = [], currentL
     };
     
     const filteredPostTypes = getFilteredPostTypes();
-    
+
+    const applyFreeSourceType = (newSourceType) => {
+      let defaultPostType = 'post';
+      if (newSourceType === 'posts') {
+        defaultPostType = 'post';
+      } else if (newSourceType === 'pages') {
+        defaultPostType = 'page';
+      } else if (newSourceType === 'cpts') {
+        const cpts = postTypes.filter((pt) => !builtInPostTypes.includes(pt.name));
+        if (cpts.length > 0) {
+          defaultPostType = cpts[0].name;
+        }
+      }
+      const updatedSettings = {
+        ...settings,
+        sourceType: newSourceType,
+        postType: defaultPostType,
+      };
+      setSettings(updatedSettings);
+      onUpdate(node.id, updatedSettings);
+      setSourceTypeMenuOpen(false);
+    };
+
+    const freeTriggerLabel =
+      sourceType === 'posts' ? 'Posts' : sourceType === 'pages' ? 'Pages' : 'Custom Post Types';
+
+    const rowStyle = {
+      width: '100%',
+      padding: '8px 10px',
+      margin: 0,
+      border: 'none',
+      background: 'transparent',
+      color: '#fff',
+      fontSize: '13px',
+      lineHeight: 1.35,
+      textAlign: 'left',
+      display: 'block',
+      cursor: 'pointer',
+    };
+
+    const proSourceOffers = [
+      {
+        key: 'users',
+        label: 'Users 🔒',
+        title: 'Users — Pro Feature',
+        body:
+          'Query WordPress users by role to build member directories, team pages, and author lists. Available in Query Forge Pro.',
+      },
+      {
+        key: 'comments',
+        label: 'Comments 🔒',
+        title: 'Comments — Pro Feature',
+        body:
+          'Query comments and reviews directly. Build activity feeds, review sections, and comment displays without writing PHP. Available in Query Forge Pro.',
+      },
+      {
+        key: 'sql',
+        label: 'SQL Table 🔒',
+        title: 'SQL Table — Pro Feature',
+        body:
+          'Query any custom or third-party database table directly — orders, bookings, or any custom data. Available in Query Forge Pro.',
+      },
+      {
+        key: 'rest',
+        label: 'REST API 🔒',
+        title: 'REST API — Pro Feature',
+        body:
+          'Pull data from any external REST API endpoint and display it on your page using the same visual canvas. Available in Query Forge Pro.',
+      },
+    ];
+
     return (
     <div>
-      {/* First dropdown: Source Type */}
-      <label style={{ display: 'block', marginBottom: '10px' }}>
-        Source Type:
-        <select
-          value={sourceType}
-          onChange={(e) => {
-            const newSourceType = e.target.value;
-            let defaultPostType = 'post';
-            
-            // Set default post type based on source type
-            if (newSourceType === 'posts') {
-              defaultPostType = 'post';
-            } else if (newSourceType === 'pages') {
-              defaultPostType = 'page';
-            } else if (newSourceType === 'cpts') {
-              // Use first CPT as default if available
-              const cpts = postTypes.filter(pt => !builtInPostTypes.includes(pt.name));
-              if (cpts.length > 0) {
-                defaultPostType = cpts[0].name;
-              }
-            }
-            
-            const updatedSettings = { 
-              ...settings, 
-              sourceType: newSourceType,
-              postType: defaultPostType
-            };
-            setSettings(updatedSettings);
-            onUpdate(node.id, updatedSettings);
+      <div style={{ marginBottom: '10px' }}>
+        <div style={{ marginBottom: '6px', fontSize: '13px' }}>Source Type:</div>
+        <button
+          ref={sourceTypeTriggerRef}
+          type="button"
+          aria-haspopup="listbox"
+          aria-expanded={sourceTypeMenuOpen}
+          onClick={() => setSourceTypeMenuOpen((open) => !open)}
+          style={{
+            ...rowStyle,
+            background: '#2d3748',
+            border: '1px solid #555',
+            borderRadius: '4px',
+            padding: '5px 8px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            width: '100%',
+            boxSizing: 'border-box',
           }}
-          style={{ width: '100%', padding: '5px', marginTop: '5px', background: '#2d3748', color: '#fff', border: '1px solid #555' }}
         >
-          <option value="posts">Posts</option>
-          <option value="pages">Pages</option>
-          <option value="cpts">Custom Post Types</option>
-        </select>
-      </label>
-      
-      {/* Second dropdown: Post Type (filtered by Source Type) */}
+          <span>{freeTriggerLabel}</span>
+          <span style={{ opacity: 0.65, flexShrink: 0 }} aria-hidden>
+            ▾
+          </span>
+        </button>
+        {sourceTypeMenuOpen &&
+          sourceTypeMenuRect &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              ref={sourceTypeMenuRef}
+              role="listbox"
+              aria-label="Source type"
+              style={{
+                position: 'fixed',
+                top: sourceTypeMenuRect.top,
+                left: sourceTypeMenuRect.left,
+                width: sourceTypeMenuRect.width,
+                zIndex: 101000,
+                background: '#2d3748',
+                border: '1px solid #555',
+                borderRadius: '4px',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.55)',
+                overflow: 'hidden',
+              }}
+            >
+              <button
+                type="button"
+                role="option"
+                aria-selected={sourceType === 'posts'}
+                onClick={() => applyFreeSourceType('posts')}
+                style={rowStyle}
+              >
+                Posts
+              </button>
+              <button
+                type="button"
+                role="option"
+                aria-selected={sourceType === 'pages'}
+                onClick={() => applyFreeSourceType('pages')}
+                style={rowStyle}
+              >
+                Pages
+              </button>
+              <button
+                type="button"
+                role="option"
+                aria-selected={sourceType === 'cpts'}
+                onClick={() => applyFreeSourceType('cpts')}
+                style={rowStyle}
+              >
+                Custom Post Types
+              </button>
+              <div style={{ borderTop: '1px solid #555', margin: '6px 0 4px' }} />
+              <div
+                style={{
+                  padding: '6px 10px 4px',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  color: '#718096',
+                  letterSpacing: '0.02em',
+                }}
+              >
+                Pro Sources
+              </div>
+              {proSourceOffers.map((o) => (
+                <button
+                  key={o.key}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSourceTypeMenuOpen(false);
+                    window.requestAnimationFrame(() => {
+                      setProFeatureModal({
+                        title: o.title,
+                        body: o.body,
+                        ctaLabel: 'See Pro Features',
+                        ctaUrl: PRICING_HREF,
+                      });
+                    });
+                  }}
+                  style={{
+                    ...rowStyle,
+                    opacity: 0.5,
+                    cursor: 'not-allowed',
+                  }}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>,
+            document.body
+          )}
+      </div>
+
+      {/* Post Type (filtered by Source Type) */}
       <label style={{ display: 'block', marginBottom: '10px', marginTop: '10px' }}>
         Post Type:
         <select
@@ -999,94 +1380,250 @@ const NodeSettingsPanel = ({ node, onUpdate, onClose, sourceNodes = [], currentL
     );
   };
 
-  const renderSortSettings = () => (
-    <div>
-      <label style={{ display: 'block', marginBottom: '10px' }}>
-        Sort By:
-        <select
-          value={settings.field || 'date'}
-          onChange={(e) => {
-            const newField = e.target.value;
-            const restrictedSorts = ['rand', 'menu_order', 'meta_value', 'meta_value_num'];
-            if (restrictedSorts.includes(newField)) {
-              return;
-            }
-            const updatedSettings = { ...settings, field: newField };
-            // Clear meta_key if not using meta_value
-            if (newField !== 'meta_value' && newField !== 'meta_value_num') {
-              delete updatedSettings.meta_key;
-            }
-            setSettings(updatedSettings);
-            onUpdate(node.id, updatedSettings);
-          }}
-          style={{ width: '100%', padding: '5px', marginTop: '5px', background: '#2d3748', color: '#fff', border: '1px solid #555' }}
-        >
-          <option value="ID">ID</option>
-          <option value="title">Title</option>
-          <option value="date">Date</option>
-        </select>
-      </label>
-      {(settings.field === 'meta_value' || settings.field === 'meta_value_num') && (
-        <label style={{ display: 'block', marginBottom: '10px' }}>
-          Meta Key:
-          <input
-            type="text"
-            value={settings.meta_key || ''}
-            onChange={(e) => {
-              const updatedSettings = { ...settings, meta_key: e.target.value };
-              setSettings(updatedSettings);
-              onUpdate(node.id, updatedSettings);
-            }}
-            placeholder="Enter meta key name"
-            style={{ width: '100%', padding: '5px', marginTop: '5px', background: '#2d3748', color: '#fff', border: '1px solid #555' }}
-          />
-        </label>
-      )}
-      <label style={{ display: 'block', marginBottom: '10px' }}>
-        Direction:
-        <div style={{ display: 'flex', gap: '10px', marginTop: '5px' }}>
+  const renderSortSettings = () => {
+    const currentSortField = settings.field || 'date';
+
+    const sortTriggerDisplayLabel = () => {
+      if (currentSortField === 'title') return 'Title';
+      if (currentSortField === 'ID') return 'ID';
+      if (currentSortField === 'date') return 'Date';
+      if (currentSortField === 'rand') return 'Random';
+      if (currentSortField === 'menu_order') return 'Menu Order';
+      if (currentSortField === 'meta_value' || currentSortField === 'meta_value_num') return 'Meta Value';
+      return 'Date';
+    };
+
+    const applyFreeSortField = (newField) => {
+      const updatedSettings = { ...settings, field: newField };
+      if (newField !== 'meta_value' && newField !== 'meta_value_num') {
+        delete updatedSettings.meta_key;
+      }
+      setSettings(updatedSettings);
+      onUpdate(node.id, updatedSettings);
+      setSortFieldMenuOpen(false);
+    };
+
+    const rowStyle = {
+      width: '100%',
+      padding: '8px 10px',
+      margin: 0,
+      border: 'none',
+      background: 'transparent',
+      color: '#fff',
+      fontSize: '13px',
+      lineHeight: 1.35,
+      textAlign: 'left',
+      display: 'block',
+      cursor: 'pointer',
+    };
+
+    const proSortOffers = [
+      {
+        key: 'rand',
+        label: 'Random 🔒',
+        title: 'Random Sort — Pro Feature',
+        body:
+          'Sort results in random order for fair visibility in directories and featured grids. Available in Query Forge Pro.',
+      },
+      {
+        key: 'meta',
+        label: 'Meta Value 🔒',
+        title: 'Meta Value Sort — Pro Feature',
+        body:
+          'Sort by any meta field value — price, rating, or any custom field — numeric or alphabetic. Available in Query Forge Pro.',
+      },
+      {
+        key: 'menu_order',
+        label: 'Menu Order 🔒',
+        title: 'Menu Order Sort — Pro Feature',
+        body:
+          'Sort by the manually assigned menu order of your posts or pages. Available in Query Forge Pro.',
+      },
+    ];
+
+    return (
+      <div>
+        <div style={{ marginBottom: '10px' }}>
+          <div style={{ marginBottom: '6px', fontSize: '13px' }}>Sort By:</div>
           <button
+            ref={sortFieldTriggerRef}
             type="button"
-            onClick={() => {
-              const updatedSettings = { ...settings, direction: 'ASC' };
-              setSettings(updatedSettings);
-              onUpdate(node.id, updatedSettings);
-            }}
+            aria-haspopup="listbox"
+            aria-expanded={sortFieldMenuOpen}
+            onClick={() => setSortFieldMenuOpen((open) => !open)}
             style={{
-              flex: 1,
-              padding: '8px',
-              background: settings.direction === 'ASC' ? '#5c4bde' : '#2d3748',
-              color: '#fff',
+              ...rowStyle,
+              background: '#2d3748',
               border: '1px solid #555',
               borderRadius: '4px',
-              cursor: 'pointer',
+              padding: '5px 8px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              width: '100%',
+              boxSizing: 'border-box',
             }}
           >
-            ASC ↑
+            <span>{sortTriggerDisplayLabel()}</span>
+            <span style={{ opacity: 0.65, flexShrink: 0 }} aria-hidden>
+              ▾
+            </span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              const updatedSettings = { ...settings, direction: 'DESC' };
-              setSettings(updatedSettings);
-              onUpdate(node.id, updatedSettings);
-            }}
-            style={{
-              flex: 1,
-              padding: '8px',
-              background: settings.direction === 'DESC' ? '#5c4bde' : '#2d3748',
-              color: '#fff',
-              border: '1px solid #555',
-              borderRadius: '4px',
-              cursor: 'pointer',
-            }}
-          >
-            DESC ↓
-          </button>
+          {sortFieldMenuOpen &&
+            sortFieldMenuRect &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                ref={sortFieldMenuRef}
+                role="listbox"
+                aria-label="Sort by"
+                style={{
+                  position: 'fixed',
+                  top: sortFieldMenuRect.top,
+                  left: sortFieldMenuRect.left,
+                  width: sortFieldMenuRect.width,
+                  zIndex: 101000,
+                  background: '#2d3748',
+                  border: '1px solid #555',
+                  borderRadius: '4px',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.55)',
+                  overflow: 'hidden',
+                }}
+              >
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={currentSortField === 'date'}
+                  onClick={() => applyFreeSortField('date')}
+                  style={rowStyle}
+                >
+                  Date
+                </button>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={currentSortField === 'title'}
+                  onClick={() => applyFreeSortField('title')}
+                  style={rowStyle}
+                >
+                  Title
+                </button>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={currentSortField === 'ID'}
+                  onClick={() => applyFreeSortField('ID')}
+                  style={rowStyle}
+                >
+                  ID
+                </button>
+                <div style={{ borderTop: '1px solid #555', margin: '6px 0 4px' }} />
+                <div
+                  style={{
+                    padding: '6px 10px 4px',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    color: '#718096',
+                    letterSpacing: '0.02em',
+                  }}
+                >
+                  Pro Sorting
+                </div>
+                {proSortOffers.map((o) => (
+                  <button
+                    key={o.key}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSortFieldMenuOpen(false);
+                      window.requestAnimationFrame(() => {
+                        setProFeatureModal({
+                          title: o.title,
+                          body: o.body,
+                          ctaLabel: 'See Pro Features',
+                          ctaUrl: PRICING_HREF,
+                        });
+                      });
+                    }}
+                    style={{
+                      ...rowStyle,
+                      opacity: 0.5,
+                      cursor: 'not-allowed',
+                    }}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>,
+              document.body
+            )}
         </div>
-      </label>
-    </div>
-  );
+        {(settings.field === 'meta_value' || settings.field === 'meta_value_num') && (
+          <label style={{ display: 'block', marginBottom: '10px' }}>
+            Meta Key:
+            <input
+              type="text"
+              value={settings.meta_key || ''}
+              onChange={(e) => {
+                const updatedSettings = { ...settings, meta_key: e.target.value };
+                setSettings(updatedSettings);
+                onUpdate(node.id, updatedSettings);
+              }}
+              placeholder="Enter meta key name"
+              style={{ width: '100%', padding: '5px', marginTop: '5px', background: '#2d3748', color: '#fff', border: '1px solid #555' }}
+            />
+          </label>
+        )}
+        <label style={{ display: 'block', marginBottom: '10px' }}>
+          Direction:
+          <div style={{ display: 'flex', gap: '10px', marginTop: '5px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                const updatedSettings = { ...settings, direction: 'ASC' };
+                setSettings(updatedSettings);
+                onUpdate(node.id, updatedSettings);
+              }}
+              style={{
+                flex: 1,
+                padding: '8px',
+                background: settings.direction === 'ASC' ? '#5c4bde' : '#2d3748',
+                color: '#fff',
+                border: '1px solid #555',
+                borderRadius: '4px',
+                cursor: 'pointer',
+              }}
+            >
+              ASC ↑
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const updatedSettings = { ...settings, direction: 'DESC' };
+                setSettings(updatedSettings);
+                onUpdate(node.id, updatedSettings);
+              }}
+              style={{
+                flex: 1,
+                padding: '8px',
+                background: settings.direction === 'DESC' ? '#5c4bde' : '#2d3748',
+                color: '#fff',
+                border: '1px solid #555',
+                borderRadius: '4px',
+                cursor: 'pointer',
+              }}
+            >
+              DESC ↓
+            </button>
+          </div>
+        </label>
+      </div>
+    );
+  };
 
   const renderInclusionExclusionSettings = () => {
     const insertDynamicTag = (tag) => {
@@ -1257,90 +1794,229 @@ const NodeSettingsPanel = ({ node, onUpdate, onClose, sourceNodes = [], currentL
       .catch(() => alert(__('Could not clear cache.', 'query-forge')));
   };
 
-  const renderTargetSettings = () => (
-    <div>
-      <label style={{ display: 'block', marginBottom: '10px' }}>
-        Posts Per Page:
-        <input
-          type="number"
-          value={settings.postsPerPage || 10}
-          onChange={(e) => setSettings({ ...settings, postsPerPage: parseInt(e.target.value) || 10 })}
-          min="1"
-          style={{ width: '100%', padding: '5px', marginTop: '5px' }}
-        />
-      </label>
-      <label style={{ display: 'block', marginBottom: '10px' }}>
-        {__('Result cache (Free)', 'query-forge')}
-        <select
-          value={settings.cacheDuration != null ? String(settings.cacheDuration) : '0'}
-          onChange={(e) =>
-            setSettings({ ...settings, cacheDuration: parseInt(e.target.value, 10) || 0 })
-          }
-          style={{ width: '100%', padding: '5px', marginTop: '5px' }}
-        >
-          <option value="0">{__('Off', 'query-forge')}</option>
-          <option value="60">{__('1 minute', 'query-forge')}</option>
-          <option value="300">{__('5 minutes', 'query-forge')}</option>
-          <option value="900">{__('15 minutes', 'query-forge')}</option>
-          <option value="3600">{__('1 hour', 'query-forge')}</option>
-        </select>
-      </label>
-      <div style={{ fontSize: '12px', color: '#a0aec0', marginBottom: '10px' }}>
-        {__(
-          'Caches rendered HTML for faster loads. Cleared when you publish or update a post. Admins and WP_DEBUG always see fresh results.',
-          'query-forge'
-        )}
-      </div>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          flushQueryCache();
-        }}
-        style={{
-          width: '100%',
-          padding: '8px',
-          background: '#2d3748',
-          color: '#fff',
-          border: '1px solid #4a5568',
-          borderRadius: '4px',
-          cursor: 'pointer',
-          marginBottom: '10px',
-        }}
-      >
-        {__('Clear result cache now', 'query-forge')}
-      </button>
-      <label style={{ display: 'block', marginBottom: '10px' }}>
-        Order By:
-        <select
-          value={settings.orderBy || 'date'}
-          onChange={(e) => {
-            const newOrderBy = e.target.value;
-            const allowedOrderBy = ['date', 'title'];
-            if (!allowedOrderBy.includes(newOrderBy)) {
-              return;
-            }
-            setSettings({ ...settings, orderBy: newOrderBy });
+  const renderTargetSettings = () => {
+    const rawDur = settings.cacheDuration != null ? Number(settings.cacheDuration) : 0;
+    const cacheDur = Number.isFinite(rawDur) ? rawDur : 0;
+
+    const freeCacheOptions = [
+      { value: 0, label: __('Off', 'query-forge') },
+      { value: 60, label: __('1 minute', 'query-forge') },
+      { value: 300, label: __('5 minutes', 'query-forge') },
+      { value: 900, label: __('15 minutes', 'query-forge') },
+      { value: 3600, label: __('1 hour', 'query-forge') },
+    ];
+
+    const cacheTriggerLabel = () => {
+      const found = freeCacheOptions.find((o) => o.value === cacheDur);
+      return found ? found.label : __('Off', 'query-forge');
+    };
+
+    const applyFreeCacheDuration = (seconds) => {
+      setSettings({ ...settings, cacheDuration: seconds });
+      setCacheDurationMenuOpen(false);
+    };
+
+    const rowStyle = {
+      width: '100%',
+      padding: '8px 10px',
+      margin: 0,
+      border: 'none',
+      background: 'transparent',
+      color: '#fff',
+      fontSize: '13px',
+      lineHeight: 1.35,
+      textAlign: 'left',
+      display: 'block',
+      cursor: 'pointer',
+    };
+
+    const extendedCachingModal = {
+      title: 'Extended Caching — Pro Feature',
+      body:
+        'Cache rendered query output for up to 7 days. Enable auto-refresh via WP-Cron so the cache silently regenerates before it expires — no visitor ever hits a cold cache. Available in Query Forge Pro.',
+    };
+
+    const proCacheRowLabels = [
+      '2 hours 🔒',
+      '6 hours 🔒',
+      '24 hours 🔒',
+      '7 days 🔒',
+      '7 days + Auto-refresh 🔒',
+    ];
+
+    return (
+      <div>
+        <label style={{ display: 'block', marginBottom: '10px' }}>
+          Posts Per Page:
+          <input
+            type="number"
+            value={settings.postsPerPage || 10}
+            onChange={(e) => setSettings({ ...settings, postsPerPage: parseInt(e.target.value, 10) || 10 })}
+            min="1"
+            style={{ width: '100%', padding: '5px', marginTop: '5px' }}
+          />
+        </label>
+        <div style={{ marginBottom: '10px' }}>
+          <div style={{ marginBottom: '6px', fontSize: '13px' }}>{__('Result cache (Free)', 'query-forge')}</div>
+          <button
+            ref={cacheDurationTriggerRef}
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={cacheDurationMenuOpen}
+            onClick={() => setCacheDurationMenuOpen((open) => !open)}
+            style={{
+              ...rowStyle,
+              background: '#2d3748',
+              border: '1px solid #555',
+              borderRadius: '4px',
+              padding: '5px 8px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              width: '100%',
+              boxSizing: 'border-box',
+            }}
+          >
+            <span>{cacheTriggerLabel()}</span>
+            <span style={{ opacity: 0.65, flexShrink: 0 }} aria-hidden>
+              ▾
+            </span>
+          </button>
+          {cacheDurationMenuOpen &&
+            cacheDurationMenuRect &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                ref={cacheDurationMenuRef}
+                role="listbox"
+                aria-label="Result cache"
+                style={{
+                  position: 'fixed',
+                  top: cacheDurationMenuRect.top,
+                  left: cacheDurationMenuRect.left,
+                  width: cacheDurationMenuRect.width,
+                  zIndex: 101000,
+                  background: '#2d3748',
+                  border: '1px solid #555',
+                  borderRadius: '4px',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.55)',
+                  overflow: 'hidden',
+                }}
+              >
+                {freeCacheOptions.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="option"
+                    aria-selected={cacheDur === opt.value}
+                    onClick={() => applyFreeCacheDuration(opt.value)}
+                    style={rowStyle}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+                <div style={{ borderTop: '1px solid #555', margin: '6px 0 4px' }} />
+                <div
+                  style={{
+                    padding: '6px 10px 4px',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    color: '#718096',
+                    letterSpacing: '0.02em',
+                  }}
+                >
+                  Pro Cache
+                </div>
+                {proCacheRowLabels.map((label) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCacheDurationMenuOpen(false);
+                      window.requestAnimationFrame(() => {
+                        setProFeatureModal({
+                          title: extendedCachingModal.title,
+                          body: extendedCachingModal.body,
+                          ctaLabel: 'See Pro Features',
+                          ctaUrl: PRICING_HREF,
+                        });
+                      });
+                    }}
+                    style={{
+                      ...rowStyle,
+                      opacity: 0.5,
+                      cursor: 'not-allowed',
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>,
+              document.body
+            )}
+        </div>
+        <div style={{ fontSize: '12px', color: '#a0aec0', marginBottom: '10px' }}>
+          {__(
+            'Caches rendered HTML for faster loads. Cleared when you publish or update a post. Admins and WP_DEBUG always see fresh results.',
+            'query-forge'
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            flushQueryCache();
           }}
-          style={{ width: '100%', padding: '5px', marginTop: '5px' }}
+          style={{
+            width: '100%',
+            padding: '8px',
+            background: '#2d3748',
+            color: '#fff',
+            border: '1px solid #4a5568',
+            borderRadius: '4px',
+            cursor: 'pointer',
+            marginBottom: '10px',
+          }}
         >
-          <option value="date">Date</option>
-          <option value="title">Title</option>
-        </select>
-      </label>
-      <label style={{ display: 'block', marginBottom: '10px' }}>
-        Order:
-        <select
-          value={settings.order || 'DESC'}
-          onChange={(e) => setSettings({ ...settings, order: e.target.value })}
-          style={{ width: '100%', padding: '5px', marginTop: '5px' }}
-        >
-          <option value="ASC">ASC</option>
-          <option value="DESC">DESC</option>
-        </select>
-      </label>
-    </div>
-  );
+          {__('Clear result cache now', 'query-forge')}
+        </button>
+        <label style={{ display: 'block', marginBottom: '10px' }}>
+          Order By:
+          <select
+            value={settings.orderBy || 'date'}
+            onChange={(e) => {
+              const newOrderBy = e.target.value;
+              const allowedOrderBy = ['date', 'title'];
+              if (!allowedOrderBy.includes(newOrderBy)) {
+                return;
+              }
+              setSettings({ ...settings, orderBy: newOrderBy });
+            }}
+            style={{ width: '100%', padding: '5px', marginTop: '5px' }}
+          >
+            <option value="date">Date</option>
+            <option value="title">Title</option>
+          </select>
+        </label>
+        <label style={{ display: 'block', marginBottom: '10px' }}>
+          Order:
+          <select
+            value={settings.order || 'DESC'}
+            onChange={(e) => setSettings({ ...settings, order: e.target.value })}
+            style={{ width: '100%', padding: '5px', marginTop: '5px' }}
+          >
+            <option value="ASC">ASC</option>
+            <option value="DESC">DESC</option>
+          </select>
+        </label>
+      </div>
+    );
+  };
 
   return (
       <div 
@@ -1355,12 +2031,11 @@ const NodeSettingsPanel = ({ node, onUpdate, onClose, sourceNodes = [], currentL
       borderRadius: '8px',
       padding: '20px',
       color: '#fff',
-      zIndex: 1000,
+      zIndex: 10050,
       maxHeight: '80vh',
-      overflowY: 'auto'
+      overflowY: 'auto',
+      pointerEvents: 'auto',
       }}
-      onClick={(e) => e.stopPropagation()}
-      onMouseDown={(e) => e.stopPropagation()}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '15px' }}>
         <h3 style={{ margin: 0 }}>Node Settings</h3>
@@ -1410,6 +2085,15 @@ const NodeSettingsPanel = ({ node, onUpdate, onClose, sourceNodes = [], currentL
         featureName={upsellModal.featureName}
         description={upsellModal.description}
       />
+      {proFeatureModal && (
+        <QfProFeatureModal
+          title={proFeatureModal.title}
+          body={proFeatureModal.body}
+          ctaLabel={proFeatureModal.ctaLabel}
+          ctaUrl={proFeatureModal.ctaUrl}
+          onClose={dismissProFeatureModal}
+        />
+      )}
     </div>
   );
 };

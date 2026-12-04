@@ -18,11 +18,188 @@ import LogicNode from './nodes/LogicNode';
 import TargetNode from './nodes/TargetNode';
 import NodeSettingsPanel from './NodeSettingsPanel';
 import UpsellModal from './UpsellModal';
+import QfProFeatureModal from './QfProFeatureModal';
 import { __, sprintf } from '@wordpress/i18n';
 import { validateGraph } from '../utils/validator';
 import { transformToSchema } from '../utils/schemaTransformer';
 import { isLegacyFilterNodeShape } from '../utils/normalizeFilterNode.js';
 import { convertLegacyFiltersOnCanvas } from '../utils/migrateFilterCanvas.js';
+
+const QF_PRO_PRICING_URL = 'https://queryforgeplugin.com/#pricing';
+const QF_FOUNDERS_CHECKOUT_URL =
+  'https://store.queryforgeplugin.com/checkout/buy/9fc349c3-0d2e-4d13-97a8-05abc1a9f205';
+
+/** 16 standard + 8 founders (each founders message duplicated) → ~33% founders on random pick. */
+const QUERY_BUILDER_PRO_BANNER_ENTRIES = [
+  {
+    variant: 'standard',
+    message: 'Want to show users, comments, or data from external sources?',
+    feature: 'Use a Pro Source Node with Advanced Sources.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'See exactly what your query returns while you build it. No saving. No guessing.',
+    feature: 'Use the Preview Node in Pro Mode!',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Sort your results by price, rating, or any custom field, not just date.',
+    feature: 'Use Meta Value Sort in the Pro Version.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Want to combine posts, pages, and different custom post types into one data source?',
+    feature: 'Combine Multiple Source Nodes with the Pro Version.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Load more results elegantly, without a page refresh?',
+    feature: 'Use our lazy load AJAX Pagination in the Pro Version.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Show different content based on who is logged in?',
+    feature: 'Dynamic Context Tags are the Answer in the Pro Version.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Worried about server load with query results on large sets?',
+    feature: 'Use our custom Query Result Caching in the Pro Version.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Do you have off-server SQL tables and/or APIs, want to query them?',
+    feature: 'You can use them with External Data Sources in the Pro Version.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Building a property listing site? Filter by price, bedrooms, and availability without writing a line of PHP.',
+    feature: 'Query Forge Pro has you covered.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Got a staff directory that needs filtering by department and location?',
+    feature: 'Wire it up visually with Query Forge Pro.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Running a WooCommerce store and need a filtered product grid?',
+    feature: 'Query Forge Pro handles it without code.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Need to display upcoming events filtered by date, location, and type?',
+    feature: 'Event listings are a breeze with Query Forge Pro.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Building a member directory with role-based filtering?',
+    feature: 'Query Forge Pro makes it visual and code-free.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Got a course or resource library that needs filtering by topic or level?',
+    feature: 'Query Forge Pro has the tools to build it.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Running a restaurant and need a filterable menu by category or dietary requirement?',
+    feature: 'Query Forge Pro serves it up without PHP.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'standard',
+    message: 'Real estate agency needing property searches by suburb, price, and status?',
+    feature: 'Query Forge Pro is built for exactly that.',
+    ctaLabel: 'Upgrade to Pro',
+    href: QF_PRO_PRICING_URL,
+  },
+  {
+    variant: 'founders',
+    message: 'Get all the Pro features, forever. Only 50 Founders Edition licenses exist. One payment, no renewals.',
+    feature: 'Founders Edition',
+    ctaLabel: 'See the Deal',
+    href: QF_FOUNDERS_CHECKOUT_URL,
+  },
+  {
+    variant: 'founders',
+    message: 'Get all the Pro features, forever. Only 50 Founders Edition licenses exist. One payment, no renewals.',
+    feature: 'Founders Edition',
+    ctaLabel: 'See the Deal',
+    href: QF_FOUNDERS_CHECKOUT_URL,
+  },
+  {
+    variant: 'founders',
+    message: 'Skip the annual fee. One payment gets you Query Forge Pro for life. Only 50 units available.',
+    feature: 'Founders Edition',
+    ctaLabel: 'See the Deal',
+    href: QF_FOUNDERS_CHECKOUT_URL,
+  },
+  {
+    variant: 'founders',
+    message: 'Skip the annual fee. One payment gets you Query Forge Pro for life. Only 50 units available.',
+    feature: 'Founders Edition',
+    ctaLabel: 'See the Deal',
+    href: QF_FOUNDERS_CHECKOUT_URL,
+  },
+  {
+    variant: 'founders',
+    message: 'The Founders Edition. Every Pro feature, one payment, yours forever. Limited to 50 units.',
+    feature: 'Founders Edition',
+    ctaLabel: 'See the Deal',
+    href: QF_FOUNDERS_CHECKOUT_URL,
+  },
+  {
+    variant: 'founders',
+    message: 'The Founders Edition. Every Pro feature, one payment, yours forever. Limited to 50 units.',
+    feature: 'Founders Edition',
+    ctaLabel: 'See the Deal',
+    href: QF_FOUNDERS_CHECKOUT_URL,
+  },
+  {
+    variant: 'founders',
+    message: 'Go Founders Edition Today, Yours FOREVER! Only 50 units exist. No annual renewals!',
+    feature: 'Founders Edition',
+    ctaLabel: 'See the Deal',
+    href: QF_FOUNDERS_CHECKOUT_URL,
+  },
+  {
+    variant: 'founders',
+    message: 'Go Founders Edition Today, Yours FOREVER! Only 50 units exist. No annual renewals!',
+    feature: 'Founders Edition',
+    ctaLabel: 'See the Deal',
+    href: QF_FOUNDERS_CHECKOUT_URL,
+  },
+];
 
 // Derive label and style for each edge. Filter→Filter: solid, no label. Filter→Output: implicit OR only when standalone filters and schema has no query.paths.
 function applyImplicitEdgeLabels(nodes, edges, schema) {
@@ -175,9 +352,18 @@ const QueryBuilderModal = ({ initialData, onSave, onClose, backupContextLabel = 
   const [savedQueries, setSavedQueries] = useState([]);
   const [showImportPanel, setShowImportPanel] = useState(false);
   const [upsellModal, setUpsellModal] = useState({ isOpen: false, featureName: '', description: '' });
+  const [proFeatureModal, setProFeatureModal] = useState(null);
   const [showOnboarding, setShowOnboarding] = useState(!!window.QueryForgeConfig?.showOnboarding);
   /** Hide legacy migration card until modal/canvas reload (unmount or import replaces graph). */
   const [legacyMigrationOverlayDismissed, setLegacyMigrationOverlayDismissed] = useState(false);
+
+  const [proBannerPick] = useState(() => {
+    const list = QUERY_BUILDER_PRO_BANNER_ENTRIES;
+    return list[Math.floor(Math.random() * list.length)];
+  });
+  const [proBannerCtaHover, setProBannerCtaHover] = useState(false);
+
+  const dismissProFeatureModal = useCallback(() => setProFeatureModal(null), []);
 
   const completeOnboarding = useCallback(async () => {
     const ajaxUrl = window.QueryForgeConfig?.ajaxUrl;
@@ -851,21 +1037,37 @@ const QueryBuilderModal = ({ initialData, onSave, onClose, backupContextLabel = 
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                if (!nodes.some(n => n.type === 'source')) {
-                  handleAddNode('source', { x: 200 + (nodes.filter(n => n.type === 'source').length * 50), y: 150 + (nodes.filter(n => n.type === 'source').length * 100) });
+                const hasSource = nodes.some((n) => n.type === 'source');
+                if (hasSource) {
+                  setProFeatureModal({
+                    title: 'Multiple Sources — Pro Feature',
+                    body:
+                      'Combine posts, users, comments, SQL tables, and REST API sources into a single merged query. Available in Query Forge Pro. Pro also includes Field Mapping — map any data field from users, SQL tables, or REST APIs directly to your card layout without writing code.',
+                    ctaLabel: 'See Pro Features',
+                    ctaUrl: QF_PRO_PRICING_URL,
+                  });
+                  return;
                 }
+                handleAddNode('source', {
+                  x: 200 + nodes.filter((n) => n.type === 'source').length * 50,
+                  y: 150 + nodes.filter((n) => n.type === 'source').length * 100,
+                });
               }}
               style={{
                 marginRight: '10px',
-                background: nodes.some(n => n.type === 'source') ? '#1a202c' : '#2d3748',
+                background: nodes.some((n) => n.type === 'source') ? '#1a202c' : '#2d3748',
                 border: '1px solid #444',
-                color: nodes.some(n => n.type === 'source') ? '#718096' : '#fff',
+                color: nodes.some((n) => n.type === 'source') ? '#718096' : '#fff',
                 padding: '8px 15px',
                 borderRadius: '4px',
-                cursor: nodes.some(n => n.type === 'source') ? 'not-allowed' : 'pointer',
-                opacity: nodes.some(n => n.type === 'source') ? 0.7 : 1,
+                cursor: 'pointer',
+                opacity: nodes.some((n) => n.type === 'source') ? 0.7 : 1,
               }}
-              title={nodes.some(n => n.type === 'source') ? 'One source per query in the free version. Need more? Go Pro.' : 'Add Source node'}
+              title={
+                nodes.some((n) => n.type === 'source')
+                  ? 'Multiple sources are available in Query Forge Pro.'
+                  : 'Add Source node'
+              }
             >
               + Source
             </button>
@@ -924,6 +1126,58 @@ const QueryBuilderModal = ({ initialData, onSave, onClose, backupContextLabel = 
               }}
             >
               + Logic
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setProFeatureModal({
+                  title: 'Join Node — Pro Feature',
+                  body:
+                    'Join nodes let you connect database tables to filter posts by related data without writing a single SQL query. Available in Query Forge Pro.',
+                  ctaLabel: 'See Pro Features',
+                  ctaUrl: QF_PRO_PRICING_URL,
+                });
+              }}
+              style={{
+                marginRight: '10px',
+                background: '#2d3748',
+                border: '1px solid #444',
+                color: '#fff',
+                padding: '8px 15px',
+                borderRadius: '4px',
+                cursor: 'not-allowed',
+                opacity: 0.55,
+              }}
+              title="Join nodes — Query Forge Pro"
+            >
+              + Join 🔒
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setProFeatureModal({
+                  title: 'Preview Node — Pro Feature',
+                  body:
+                    'Drop a Preview node onto the canvas and see live post titles, IDs, and result counts updating in real time as you build. No saving, no reloading. Available in Query Forge Pro.',
+                  ctaLabel: 'See Pro Features',
+                  ctaUrl: QF_PRO_PRICING_URL,
+                });
+              }}
+              style={{
+                marginRight: '10px',
+                background: '#2d3748',
+                border: '1px solid #444',
+                color: '#fff',
+                padding: '8px 15px',
+                borderRadius: '4px',
+                cursor: 'not-allowed',
+                opacity: 0.55,
+              }}
+              title="Preview node — Query Forge Pro"
+            >
+              + Preview 🔒
             </button>
             <button
               onClick={handleImport}
@@ -1369,30 +1623,85 @@ const QueryBuilderModal = ({ initialData, onSave, onClose, backupContextLabel = 
           )}
         </div>
         
-        {/* Footer with Explore Pro link */}
+        {/* Rotating Pro upsell banner */}
         <div
           style={{
-            padding: '15px 20px',
+            flexShrink: 0,
+            minHeight: '40px',
+            padding: '0 16px',
             borderTop: '1px solid #333',
+            background: '#3c3489',
+            zIndex: 10045,
             display: 'flex',
-            justifyContent: 'flex-end',
+            flexDirection: 'row',
             alignItems: 'center',
+            justifyContent: 'center',
+            boxSizing: 'border-box',
+            width: '100%',
           }}
         >
-          <a
-            href="https://queryforgeplugin.com"
-            target="_blank"
-            rel="noopener noreferrer"
+          <div
             style={{
-              fontSize: '12px',
-              color: '#999',
-              textDecoration: 'none',
+              display: 'inline-flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'center',
+              maxWidth: '90%',
+              margin: '0 auto',
+              boxSizing: 'border-box',
+              columnGap: '12px',
+              rowGap: '8px',
             }}
-            onMouseEnter={(e) => e.target.style.color = '#5c4bde'}
-            onMouseLeave={(e) => e.target.style.color = '#999'}
           >
-            Need more power? Explore Pro →
-          </a>
+            <span
+              title={proBannerPick.message}
+              style={{
+                flex: '0 1 auto',
+                maxWidth: '100%',
+                textAlign: 'center',
+                color: proBannerPick.variant === 'founders' ? '#FFD700' : '#f0f0f0',
+                fontSize: '16px',
+                lineHeight: 1.35,
+              }}
+            >
+              {proBannerPick.message}
+            </span>
+            <span
+              style={{
+                fontWeight: 700,
+                color: '#FFD700',
+                flexShrink: 0,
+                whiteSpace: 'nowrap',
+                fontSize: '16px',
+                maxWidth: 'fit-content',
+              }}
+            >
+              {`\u00A0> ${proBannerPick.feature}`}
+            </span>
+            <a
+              href={proBannerPick.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onMouseEnter={() => setProBannerCtaHover(true)}
+              onMouseLeave={() => setProBannerCtaHover(false)}
+              style={{
+                flexShrink: 0,
+                whiteSpace: 'nowrap',
+                background: proBannerCtaHover ? '#e67e22' : '#1a6fd4',
+                color: '#FFD700',
+                padding: '7px 14px',
+                borderRadius: '5px',
+                fontWeight: 700,
+                fontSize: '13px',
+                textDecoration: 'none',
+                boxShadow: proBannerCtaHover ? '0 1px 0 #b8570f' : '0 3px 0 #14529e',
+                transform: proBannerCtaHover ? 'translateY(2px)' : 'translateY(0)',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              {proBannerPick.ctaLabel}
+            </a>
+          </div>
         </div>
       </div>
       
@@ -1403,6 +1712,15 @@ const QueryBuilderModal = ({ initialData, onSave, onClose, backupContextLabel = 
         featureName={upsellModal.featureName}
         description={upsellModal.description}
       />
+      {proFeatureModal && (
+        <QfProFeatureModal
+          title={proFeatureModal.title}
+          body={proFeatureModal.body}
+          ctaLabel={proFeatureModal.ctaLabel}
+          ctaUrl={proFeatureModal.ctaUrl}
+          onClose={dismissProFeatureModal}
+        />
+      )}
 
       {showOnboarding && (
         <div

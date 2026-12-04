@@ -3,9 +3,9 @@
 Contributors: queryforge
 Tags: query builder, posts grid, custom post types, member directory, gutenberg, elementor, visual builder
 Requires at least: 6.2
-Tested up to: 6.9
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.6.5
+Stable tag: 1.3.6.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,12 @@ The process is simple. Open the canvas, drop a source node, connect your filter,
 * Single Templates (15 styles)
 
 [Upgrade to Pro →](https://queryforgeplugin.com)
+
+**Founders Edition** — Limited to 50 Units
+
+A one-time lifetime license for Query Forge Pro. Every Pro feature, one payment, no annual renewal. Ever. Available to the first 50 users only.
+
+[Get the Founders Edition →](https://store.queryforgeplugin.com/checkout/buy/9fc349c3-0d2e-4d13-97a8-05abc1a9f205)
 
 == Installation ==
 
@@ -213,6 +219,13 @@ Yes, but only with Pro. The Preview node shows live results on the canvas as you
 7. Smart Loop Grid widget in Elementor
 
 == Changelog ==
+
+= 1.3.6.6 = 
+
+* **Improved in-canvas discovery** of Pro features: Locked nodes and source types now surface available Pro capabilities directly in the builder interface
+* **Sort node now surfaces Pro sort options** (Random, Meta Value, Menu Order) inline
+* **Result Cache** control now surfaces extended Pro cache durations inline
+* **Added Founders Edition** — a limited lifetime license for Query Forge Pro, available to the first 50 users. One payment, no annual renewal
 
 = 1.3.6.5 =
 
