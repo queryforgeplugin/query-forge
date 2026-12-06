@@ -66,6 +66,7 @@ final class Plugin {
 		require_once QUERY_FORGE_PATH . 'includes/class-qf-starter-queries.php';
 		require_once QUERY_FORGE_PATH . 'includes/class-qf-single-template.php';
 		require_once QUERY_FORGE_PATH . 'includes/class-qf-admin-settings.php';
+		require_once QUERY_FORGE_PATH . 'includes/class-qf-telemetry.php';
 	}
 
 	/**
@@ -107,6 +108,7 @@ final class Plugin {
 		add_filter( 'query_vars', [ $this, 'register_qfr_query_var' ] );
 		add_filter( 'template_include', [ $this, 'maybe_load_single_template' ], 99 );
 		add_filter( 'get_canonical_url', [ $this, 'strip_qfr_from_canonical' ], 10, 2 );
+		QF_Telemetry::register_hooks();
 	}
 
 	/**
@@ -203,6 +205,7 @@ final class Plugin {
 				'ajaxUrl'                       => admin_url( 'admin-ajax.php' ),
 				'version'                       => QUERY_FORGE_VERSION,
 				'showOnboarding'                => ! (bool) get_option( 'qf_onboarding_complete', false ),
+				'telemetryBuilderOpenedPending' => ! QF_Telemetry::has_fired( 'builder_opened' ),
 				'legacyFilterAutoupgradePending' => (bool) get_option( 'qf_legacy_filter_autoupgrade_pending', false ),
 				'legacyFilterSunsetNote'        => __( 'Legacy filter layouts are supported for two more plugin releases. After that, graphs will upgrade automatically when you open the builder.', 'query-forge' ),
 			]
@@ -255,6 +258,7 @@ final class Plugin {
 				'ajaxUrl'                       => admin_url( 'admin-ajax.php' ),
 				'version'                       => QUERY_FORGE_VERSION,
 				'showOnboarding'                => ! (bool) get_option( 'qf_onboarding_complete', false ),
+				'telemetryBuilderOpenedPending' => ! QF_Telemetry::has_fired( 'builder_opened' ),
 				'legacyFilterAutoupgradePending' => (bool) get_option( 'qf_legacy_filter_autoupgrade_pending', false ),
 				'legacyFilterSunsetNote'        => __( 'Legacy filter layouts are supported for two more plugin releases. After that, graphs will upgrade automatically when you open the builder.', 'query-forge' ),
 			]
@@ -830,6 +834,8 @@ final class Plugin {
 				'date' => current_time( 'mysql' ),
 			];
 			update_option( 'query_forge_saved_queries', $query_list, false );
+
+			QF_Telemetry::track( 'query_created' );
 
 			wp_send_json_success( [ 'message' => __( 'Query saved successfully.', 'query-forge' ), 'id' => $query_id ] );
 		} else {
@@ -1542,6 +1548,7 @@ final class Plugin {
 			$end   = min( $paged * $per_page, $total );
 			if ( $total > 0 && $start <= $end ) {
 				$text = sprintf(
+					/* translators: 1: first result number, 2: last result number, 3: total results. */
 					esc_html__( 'Showing %1$d–%2$d of %3$d results', 'query-forge' ),
 					$start,
 					$end,

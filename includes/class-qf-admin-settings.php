@@ -1,6 +1,6 @@
 <?php
 /**
- * Admin settings hub: Contact, Import/Export Queries, Go Pro.
+ * Admin settings hub: Contact, Import/Export Queries, Privacy, Go Pro.
  *
  * @package Query_Forge
  */
@@ -21,6 +21,7 @@ class QF_Admin_Settings {
 	public const TAB_CONTACT = 'contact';
 	public const TAB_QUERIES  = 'queries';
 	public const TAB_GO_PRO   = 'go-pro';
+	public const TAB_PRIVACY  = 'privacy';
 
 	/**
 	 * Register hooks.
@@ -39,7 +40,7 @@ class QF_Admin_Settings {
 	 * @return string
 	 */
 	public static function admin_page_url( string $tab = self::TAB_CONTACT ): string {
-		$allowed = [ self::TAB_CONTACT, self::TAB_QUERIES, self::TAB_GO_PRO ];
+		$allowed = [ self::TAB_CONTACT, self::TAB_QUERIES, self::TAB_PRIVACY, self::TAB_GO_PRO ];
 		if ( ! in_array( $tab, $allowed, true ) ) {
 			$tab = self::TAB_CONTACT;
 		}
@@ -55,7 +56,7 @@ class QF_Admin_Settings {
 	public static function get_current_tab(): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only tab navigation.
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : '';
-		$allowed = [ self::TAB_CONTACT, self::TAB_QUERIES, self::TAB_GO_PRO ];
+		$allowed = [ self::TAB_CONTACT, self::TAB_QUERIES, self::TAB_PRIVACY, self::TAB_GO_PRO ];
 		if ( in_array( $tab, $allowed, true ) ) {
 			return $tab;
 		}
@@ -145,12 +146,15 @@ class QF_Admin_Settings {
 				echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__( 'Please enter a valid email address.', 'query-forge' ) . '</p></div>';
 			} elseif ( 'error' === $msg ) {
 				echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__( 'Something went wrong. Please try again later.', 'query-forge' ) . '</p></div>';
+			} elseif ( 'privacy_saved' === $msg ) {
+				echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved.', 'query-forge' ) . '</p></div>';
 			}
 			?>
 
 			<h2 class="nav-tab-wrapper wp-clearfix">
 				<a href="<?php echo esc_url( self::admin_page_url( self::TAB_CONTACT ) ); ?>" class="nav-tab <?php echo self::TAB_CONTACT === $tab ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Contact Us', 'query-forge' ); ?></a>
 				<a href="<?php echo esc_url( self::admin_page_url( self::TAB_QUERIES ) ); ?>" class="nav-tab <?php echo self::TAB_QUERIES === $tab ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Import/Export Queries', 'query-forge' ); ?></a>
+				<a href="<?php echo esc_url( self::admin_page_url( self::TAB_PRIVACY ) ); ?>" class="nav-tab <?php echo self::TAB_PRIVACY === $tab ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Privacy', 'query-forge' ); ?></a>
 				<a href="<?php echo esc_url( self::admin_page_url( self::TAB_GO_PRO ) ); ?>" class="nav-tab <?php echo self::TAB_GO_PRO === $tab ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Go Pro', 'query-forge' ); ?></a>
 			</h2>
 
@@ -158,6 +162,8 @@ class QF_Admin_Settings {
 				<?php
 				if ( self::TAB_QUERIES === $tab ) {
 					$this->render_queries_tab();
+				} elseif ( self::TAB_PRIVACY === $tab ) {
+					$this->render_privacy_tab();
 				} elseif ( self::TAB_GO_PRO === $tab ) {
 					$this->render_go_pro_tab();
 				} else {
@@ -169,7 +175,7 @@ class QF_Admin_Settings {
 		<script>
 		(function() {
 			var h = window.location.hash ? window.location.hash.replace(/^#/, '') : '';
-			var map = { 'contact': 'contact', 'queries': 'queries', 'go-pro': 'go-pro' };
+			var map = { 'contact': 'contact', 'queries': 'queries', 'privacy': 'privacy', 'go-pro': 'go-pro' };
 			if (map[h]) {
 				var base = window.location.href.split('#')[0];
 				if (base.indexOf('page=<?php echo esc_js( self::MENU_SLUG ); ?>') !== -1 && base.indexOf('tab=') === -1) {
@@ -272,6 +278,35 @@ class QF_Admin_Settings {
 			wp_safe_redirect( add_query_arg( 'qf_message', 'error', self::admin_page_url( self::TAB_CONTACT ) ) );
 		}
 		exit;
+	}
+
+	/**
+	 * Privacy tab: anonymous usage data opt-in / opt-out, and update signup link.
+	 */
+	public function render_privacy_tab(): void {
+		$enabled = QF_Telemetry::is_granted();
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( 'query_forge_telemetry_settings', 'query_forge_telemetry_nonce' ); ?>
+			<input type="hidden" name="action" value="query_forge_telemetry_settings" />
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Usage data', 'query-forge' ); ?></th>
+					<td>
+						<label for="qf_telemetry_enabled">
+							<input name="qf_telemetry_enabled" type="checkbox" id="qf_telemetry_enabled" value="1" <?php checked( $enabled ); ?> />
+							<?php esc_html_e( 'Share anonymous usage data to help improve Query Forge.', 'query-forge' ); ?>
+						</label>
+						<a href="<?php echo esc_url( QF_Telemetry::PRIVACY_URL ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'What\'s shared?', 'query-forge' ); ?></a>
+					</td>
+				</tr>
+			</table>
+			<?php submit_button( __( 'Save', 'query-forge' ) ); ?>
+		</form>
+
+		<h2><?php esc_html_e( 'Update notifications', 'query-forge' ); ?></h2>
+		<p><a href="<?php echo esc_url( QF_Telemetry::UPDATES_URL ); ?>" class="button" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Sign up for update notifications', 'query-forge' ); ?></a></p>
+		<?php
 	}
 
 	/**

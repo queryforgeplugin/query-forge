@@ -1,7 +1,7 @@
 <?php
 /**
  * Fired when the plugin is uninstalled.
- * Removes saved query options created by the plugin.
+ * Removes saved query options and telemetry data created by the plugin.
  *
  * @package Query_Forge
  * @since   1.0.0
@@ -18,3 +18,10 @@ if ( is_array( $saved_queries ) ) {
 	}
 }
 delete_option( 'query_forge_saved_queries' );
+
+// Telemetry: remove all options and the scheduled heartbeat. No final ping is sent.
+delete_option( 'query_forge_telemetry_id' );
+delete_option( 'query_forge_telemetry_installed' );
+delete_option( 'query_forge_telemetry_consent' );
+delete_option( 'query_forge_telemetry_events' );
+wp_clear_scheduled_hook( 'query_forge_telemetry_heartbeat' );

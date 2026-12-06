@@ -168,7 +168,7 @@ class QF_Block {
 		);
 
 		ob_start();
-		echo '<div ' . $wrapper_attrs . '>';
+		echo '<div ' . $wrapper_attrs . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
 		$this->maybe_enqueue_google_fonts( $attributes );
 		if ( null !== $cached_html ) {
 			echo $cached_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Cached trusted plugin HTML fragment.
@@ -290,7 +290,7 @@ class QF_Block {
 			$css .= $this->build_results_summary_scoped_css( $wrapper_id, $attributes );
 		}
 
-		echo '<style>' . $css . '</style>';
+		echo '<style>' . wp_strip_all_tags( $css ) . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Plugin-generated CSS; tags stripped so it cannot break out of the style element.
 	}
 
 	/**
@@ -523,12 +523,15 @@ class QF_Block {
 		$query    = implode( '&family=', $families );
 		$url      = 'https://fonts.googleapis.com/css2?family=' . $query . '&display=swap';
 
+		// Version is intentionally null: Google Fonts URLs must not carry a ?ver= query string.
+		// phpcs:disable WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		wp_enqueue_style(
 			'qf-google-fonts-' . md5( $query ),
 			$url,
 			[],
 			null
 		);
+		// phpcs:enable WordPress.WP.EnqueuedResourceParameters.MissingVersion
 	}
 
 	/**
@@ -828,11 +831,14 @@ class QF_Block {
 		$query = QF_Query_Parser::get_query( $settings['qf_logic_json'], $paged, $ppp );
 
 		if ( ! $query || ! $query->have_posts() ) {
+			QF_Telemetry::track( 'query_returned_no_results' );
 			echo '<div class="qf-placeholder">';
 			echo '<p>' . esc_html__( 'No posts found. Check your query settings.', 'query-forge' ) . '</p>';
 			echo '</div>';
 			return;
 		}
+
+		QF_Telemetry::track( 'query_returned_results' );
 
 		$show_results_summary = ! empty( $settings['show_results_summary'] ) && 'yes' === $settings['show_results_summary'];
 		$results_position     = ! empty( $settings['results_summary_position'] ) ? $settings['results_summary_position'] : 'above_grid';
@@ -929,6 +935,7 @@ class QF_Block {
 		}
 
 		$text = sprintf(
+			/* translators: 1: first result number, 2: last result number, 3: total results. */
 			esc_html__( 'Showing %1$d–%2$d of %3$d results', 'query-forge' ),
 			$start,
 			$end,

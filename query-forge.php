@@ -3,7 +3,7 @@
  * Plugin Name: Query Forge
  * Plugin URI: https://github.com/queryforgeplugin/Query-Forge
  * Description: Visual node-based query builder for WordPress: Elementor widget and Gutenberg block with a shared React Flow editor.
- * Version: 1.3.6.6
+ * Version: 1.3.6.7
  * Author: Query Forge Development
  * Author URI: https://queryforgeplugin.com
  * License: GPL v2 or later
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // phpcs:disable WordPress.WP.I18n.TextDomainMismatch -- Text domain must be lowercase per WordPress.org requirements, but PluginCheck expects directory name match.
 
-define( 'QUERY_FORGE_VERSION', '1.3.6.6' );
+define( 'QUERY_FORGE_VERSION', '1.3.6.7' );
 define( 'QUERY_FORGE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'QUERY_FORGE_URL', plugin_dir_url( __FILE__ ) );
 define( 'QUERY_FORGE_FILE', __FILE__ );
@@ -34,6 +34,14 @@ register_activation_hook(
 		update_option( 'query_forge_db_version', QUERY_FORGE_VERSION, false );
 		require_once QUERY_FORGE_PATH . 'includes/class-qf-starter-queries.php';
 		\Query_Forge\QF_Starter_Queries::seed_on_activation();
+		\Query_Forge\QF_Telemetry::on_activation();
+	}
+);
+
+register_deactivation_hook(
+	QUERY_FORGE_FILE,
+	static function () {
+		\Query_Forge\QF_Telemetry::on_deactivation();
 	}
 );
 

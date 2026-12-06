@@ -1398,6 +1398,7 @@ class Smart_Loop_Grid extends Widget_Base {
 		$query = QF_Query_Parser::get_query( $logic_json, $paged, $ppp );
 
 		if ( ! $query || ! $query->have_posts() ) {
+			\Query_Forge\QF_Telemetry::track( 'query_returned_no_results' );
 			if ( $is_edit_mode ) {
 				echo '<div class="qf-placeholder">';
 				echo '<p>' . esc_html__( 'No posts found. Check your query settings.', 'query-forge' ) . '</p>';
@@ -1405,6 +1406,8 @@ class Smart_Loop_Grid extends Widget_Base {
 			}
 			return;
 		}
+
+		\Query_Forge\QF_Telemetry::track( 'query_returned_results' );
 
 		$qf_total     = (int) $query->found_posts;
 		$qf_max_pages = $this->resolve_elementor_max_pages( $query, $ppp );
@@ -1605,8 +1608,8 @@ class Smart_Loop_Grid extends Widget_Base {
 			return;
 		}
 
-		/* translators: 1: first result number, 2: last result number, 3: total results. */
 		$text = sprintf(
+			/* translators: 1: first result number, 2: last result number, 3: total results. */
 			esc_html__( 'Showing %1$d–%2$d of %3$d results', 'query-forge' ),
 			$start,
 			$end,

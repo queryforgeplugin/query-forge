@@ -23,6 +23,10 @@
  *
  * @package Query_Forge
  */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 ?>
 [qf_card background="#ffffff" padding="20px" radius="8px" shadow="soft" gap="12px"]
 [qf_image size="medium" position="top" link="yes"]

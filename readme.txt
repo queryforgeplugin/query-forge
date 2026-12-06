@@ -5,7 +5,7 @@ Tags: query builder, posts grid, custom post types, member directory, gutenberg,
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.6.6
+Stable tag: 1.3.6.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -142,11 +142,41 @@ The build produces two bundles: `qf-editor.bundle.js` (Elementor) and `qf-block.
 
 == External services ==
 
-This plugin does not connect to any third-party or external web services. All data is stored and processed within your own WordPress site.
+This plugin can connect to three external services.
+
+**Google Fonts (fonts.googleapis.com).** If you choose a Google font in the Query Forge block's typography settings, the font stylesheet is loaded from Google Fonts on pages showing that block. Your visitors' browsers request the font directly from Google, which receives their IP address. Nothing is loaded from Google if you only use your theme's fonts.
+
+* Google Fonts privacy and FAQ: https://developers.google.com/fonts/faq/privacy
+* Google Privacy Policy: https://policies.google.com/privacy
+* Google Terms of Service: https://policies.google.com/terms
+
+**YouTube (youtube.com).** The first time you open the query builder, a short welcome video is shown, embedded from YouTube. YouTube receives your IP address and may set cookies when the video loads. This happens only in the WordPress admin, never on your public pages.
+
+* Google Privacy Policy: https://policies.google.com/privacy
+* YouTube Terms of Service: https://www.youtube.com/t/terms
+
+**Query Forge anonymous usage data (queryforgeplugin.com).** Off by default. If, and only if, a site administrator clicks Allow on the consent notice or turns it on under Query Forge > Privacy, the plugin sends anonymous usage data to https://queryforgeplugin.com/api/telemetry/. Data is sent when one of six first-time milestones happens, once a week after that, and when the plugin is deactivated. The exact data sent is listed in the Privacy section below. If you do not opt in, the plugin makes no connection to this service at all.
+
+* Privacy policy: https://queryforgeplugin.com/privacy.html
+* Terms of service: https://queryforgeplugin.com/terms.html
+
+All of your content, queries and settings stay within your own WordPress site.
 
 Some fields in the visual builder may show example URLs such as `https://api.example.com/endpoint`. These are placeholder examples only. Query Forge itself does not send any data to those URLs or to any external API.
 
 If you integrate Query Forge with your own APIs or services, please review the terms of service and privacy policies for those services.
+
+== Privacy ==
+
+Query Forge can share anonymous usage data with its developers, to show which parts of the plugin people use and where they stop. This is opt-in only and off by default. Nothing is sent unless a site administrator clicks Allow on the consent notice, or turns it on under Query Forge > Privacy.
+
+**What is collected:** a randomly generated install ID (not derived from your site), the event name, the Query Forge version, the WordPress version, the PHP version, the site language (locale), whether the site is a multisite network, and the number of days since Query Forge was installed. The weekly summary also lists which of these first-time milestones have happened: plugin activated, query builder opened, query saved, query returned results, query returned no results, and query placed on a page or post. When the plugin is deactivated, one final message is sent with the event name "deactivated" and the same fields, so the developers can tell a site that turned the plugin off from one that went offline.
+
+**What is never collected:** no personally identifying information. No site address or domain, no email addresses, no usernames, no post content, and no query content.
+
+**Where it is sent:** https://queryforgeplugin.com/api/telemetry/, operated by the Query Forge developers. Privacy policy: https://queryforgeplugin.com/privacy.html
+
+**How to opt out:** go to Query Forge > Privacy in your WordPress admin and uncheck "Share anonymous usage data". Sending stops immediately and the weekly summary is cancelled. Uninstalling the plugin deletes all of this data from your site. Uninstalling sends nothing beyond the deactivation message above, and only if you had opted in.
 
 == Frequently Asked Questions ==
 
@@ -219,6 +249,11 @@ Yes, but only with Pro. The Preview node shows live results on the canvas as you
 7. Smart Loop Grid widget in Elementor
 
 == Changelog ==
+
+= 1.3.6.7 =
+
+* **Added opt-in anonymous usage data.** Off by default. A one-time notice asks whether to share anonymous usage data, and your choice can be changed at any time under Query Forge > Privacy. No personally identifying information is collected. See the Privacy section for full details.
+* **Added a Privacy tab** to the Query Forge admin page, with the usage data setting and a link to sign up for update notifications.
 
 = 1.3.6.6 = 
 

@@ -382,6 +382,21 @@ const QueryBuilderModal = ({ initialData, onSave, onClose, backupContextLabel = 
     setShowOnboarding(false);
   }, []);
 
+  // Telemetry checkpoint: record the first time the builder is opened.
+  // The server only transmits if the site has opted in; this call never blocks the UI.
+  useEffect(() => {
+    const config = window.QueryForgeConfig || {};
+    if (!config.telemetryBuilderOpenedPending || !config.ajaxUrl || !config.nonce) {
+      return;
+    }
+    fetch(config.ajaxUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ action: 'query_forge_telemetry_builder_opened', nonce: config.nonce }),
+    }).catch(() => {});
+    config.telemetryBuilderOpenedPending = false;
+  }, []);
+
   useEffect(() => {
     if (!showOnboarding) {
       return undefined;

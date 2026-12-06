@@ -19,7 +19,28 @@ import {
 } from '@wordpress/components';
 import { useState, useEffect, createPortal } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
-import { alignLeft, alignCenter, alignRight } from '@wordpress/icons';
+import { SVG, Path } from '@wordpress/primitives';
+
+/*
+ * Alignment icons, same shapes as alignLeft / alignCenter / alignRight in @wordpress/icons.
+ * Defined here because the prebuilt @wordpress/icons package imports react/jsx-runtime,
+ * which this build would otherwise inline into the bundle (Plugin Check: inlined_react_jsx_runtime).
+ */
+const alignLeft = (
+  <SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <Path d="M13 5.5H4V4h9v1.5Zm7 7H4V11h16v1.5Zm-7 7H4V18h9v1.5Z" />
+  </SVG>
+);
+const alignCenter = (
+  <SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <Path d="M7.5 5.5h9V4h-9v1.5Zm-3.5 7h16V11H4v1.5Zm3.5 7h9V18h-9v1.5Z" />
+  </SVG>
+);
+const alignRight = (
+  <SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <Path d="M11.111 5.5H20V4h-8.889v1.5ZM4 12.5h16V11H4v1.5Zm7.111 7H20V18h-8.889v1.5Z" />
+  </SVG>
+);
 
 const FONT_FAMILY_OPTIONS = [
   { label: 'Default (inherit)', value: '' },
